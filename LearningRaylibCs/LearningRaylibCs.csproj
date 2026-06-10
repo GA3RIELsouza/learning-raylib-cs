@@ -1,0 +1,57 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<OutputType>Exe</OutputType>
+		<TargetFramework>net10.0</TargetFramework>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+		<PublishAot>true</PublishAot>
+		<InvariantGlobalization>true</InvariantGlobalization>
+		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+	</PropertyGroup>
+
+	<!-- Release: ship a single, self-contained .exe with no console window -->
+	<PropertyGroup Condition="'$(Configuration)' == 'Release'">
+		<OutputType>WinExe</OutputType>
+		<DebugType>none</DebugType>
+		<DebugSymbols>false</DebugSymbols>
+	</PropertyGroup>
+
+	<PropertyGroup>
+		<RaylibSrcDir>$(MSBuildThisFileDirectory)../native/raylib</RaylibSrcDir>
+		<RaylibBuildDir>$(RaylibSrcDir)/build</RaylibBuildDir>
+		<RaylibLibDir>$(RaylibBuildDir)/raylib/Release</RaylibLibDir>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Raylib-cs" Version="8.0.0" />
+	</ItemGroup>
+
+	<Target Name="CompileNativeRaylib" BeforeTargets="LinkNative" Condition="'$(PublishAot)' == 'true'">
+		<Message Importance="high" Text="Configuring Raylib static build via CMake..." />
+		<Exec Command="cmake -S &quot;$(RaylibSrcDir)&quot; -B &quot;$(RaylibBuildDir)&quot; -D BUILD_SHARED_LIBS=OFF -D PLATFORM=Desktop -D CMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded" />
+
+		<Message Importance="high" Text="Building Raylib static library..." />
+		<Exec Command="cmake --build &quot;$(RaylibBuildDir)&quot; --config Release --target raylib" />
+	</Target>
+
+	<ItemGroup Condition="'$(PublishAot)' == 'true'">
+		<DirectPInvoke Include="raylib" />
+
+		<NativeLibrary Include="$(RaylibLibDir)/raylib.lib" />
+		<NativeLibrary Include="winmm.lib" />
+		<NativeLibrary Include="user32.lib" />
+		<NativeLibrary Include="gdi32.lib" />
+		<NativeLibrary Include="shell32.lib" />
+	</ItemGroup>
+
+	<Target Name="ExcludeRaylibNativeDll"
+			AfterTargets="ComputeResolvedFilesToPublishList"
+	        Condition="'$(PublishAot)' == 'true'">
+		<ItemGroup>
+			<ResolvedFileToPublish Remove="@(ResolvedFileToPublish)"
+			                       Condition="'%(Filename)%(Extension)' == 'raylib.dll'" />
+		</ItemGroup>
+	</Target>
+
+</Project>
